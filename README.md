@@ -8,6 +8,7 @@ A static Cloudflare Pages project serving a "coming soon" page with an email-sub
 
 ```
 index.html                  # Landing page with subscription form
+assets/                     # Responsive looping background videos + posters
 privacy.html                # Privacy policy (EN + ES, side-by-side)
 terms.html                  # Terms of service (EN + ES, side-by-side)
 functions/api/subscribe.js  # Pages Function: validates Turnstile, writes to KV
