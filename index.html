@@ -73,7 +73,7 @@
     -webkit-mask-image:linear-gradient(var(--clear),var(--fg) 90%);
     mask-image:linear-gradient(var(--clear),var(--fg) 90%);
   }
-  .page { position:relative; height:100vh; height:100dvh; min-height:300px;
+  .page { position:relative; height:100vh; height:var(--visible-height,100dvh); min-height:260px;
     display:flex; flex-direction:column; align-items:center;
     padding:max(env(safe-area-inset-top),clamp(24px,6dvh,76px)) clamp(16px,4vw,36px) max(10px,env(safe-area-inset-bottom)) }
   h1 { font:800 clamp(48px,8dvh,88px)/1 var(--display); letter-spacing:-.075em; padding-right:.075em;
@@ -93,10 +93,11 @@
     border-bottom-right-radius:6px; transform-origin:bottom right }
   time { float:right; margin:7px 0 -2px 12px; font-size:11px; font-variant-numeric:tabular-nums; color:var(--secondary) }
   .mine time:after { content:"✓✓"; color:var(--receipt); letter-spacing:-3px; margin:0 3px 0 4px; font-weight:bold }
-  .reaction { position:absolute; top:-15px; left:-13px; font-size:16px; line-height:28px;
+  .reaction { position:absolute; bottom:-14px; right:8px; z-index:1; font-size:16px; line-height:28px;
     width:28px; text-align:center; border-radius:50%; background:var(--paper); color:var(--love);
     box-shadow:0 1px 5px var(--shadow); animation:like .42s both; transform-origin:bottom right }
   @keyframes like { 0% { transform:scale(0) rotate(-18deg) } 60% { transform:scale(1.24) } 100% { transform:scale(1) } }
+  .mine + .bubble { margin-top:20px }
   .typing { display:flex; gap:4px; padding:14px }
   i { width:6px; height:6px; border-radius:50%; background:var(--secondary); animation:pulse .72s infinite alternate }
   i:nth-child(2) { animation-delay:.16s } i:last-child { animation-delay:.32s }
@@ -145,8 +146,17 @@
     .background-scrim::before { display:none }
     .row, #motion { background:var(--label) }
   }
+  .page.keyboard { padding-block:4px; top:var(--visible-top,0px) }
+  .keyboard h1 { font-size:28px }
+  .keyboard #motion { top:3px }
+  .keyboard #thread { max-height:none; padding-block:16px 10px }
+  .keyboard #note { margin:5px auto; font-size:12px }
+  .keyboard footer { display:none }
   @media(prefers-reduced-motion:reduce) {
-    * { animation:none!important; transition:none!important } .background-video, #motion { display:none }
+    * { animation:none!important; transition:none!important }
+    .typing::before { content:"typing"; font-size:13px }
+    .typing { align-items:center; gap:3px; padding:9px 14px }
+    .typing i { width:3px; height:3px }
   }
 </style>
 </head>
@@ -156,7 +166,7 @@
       <source media="(max-width: 700px)" srcset="/assets/ferra-bg-mobile-v1.webp">
       <img src="/assets/ferra-bg-desktop-v1.webp" alt="" fetchpriority="high" decoding="async">
     </picture>
-    <video id="bg-video" class="background-video" muted loop playsinline preload="auto" tabindex="-1">
+    <video id="bg-video" class="background-video" autoplay muted loop playsinline webkit-playsinline preload="auto" tabindex="-1">
       <source src="/assets/ferra-bg-mobile-v1.mp4" type="video/mp4" media="(max-width: 700px)">
       <source src="/assets/ferra-bg-desktop-v1.mp4" type="video/mp4">
     </video>
@@ -201,7 +211,7 @@
   <script>
     (function () {
       const bgVideo = document.getElementById('bg-video');
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      bgVideo.defaultMuted = bgVideo.muted = bgVideo.playsInline = true;
       const narrowViewport = window.matchMedia('(max-width: 700px)');
 
       const motion = document.getElementById('motion');
@@ -219,7 +229,7 @@
       syncMotion();
 
       function playBackground() {
-        if (!paused && !reducedMotion.matches && !document.hidden) {
+        if (!paused && bgVideo.paused && !document.hidden) {
           bgVideo.play().catch(syncMotion);
         }
       }
@@ -248,10 +258,13 @@
         window.requestAnimationFrame(syncBackgroundSource);
       }
 
-      onMediaChange(reducedMotion, () => {
-        if (reducedMotion.matches) bgVideo.pause();
-        else playBackground();
-      });
+      // Embedded browsers may require a direct gesture before muted playback.
+      function resumeOnGesture(event) {
+        if (!motion.contains(event.target)) playBackground();
+      }
+      document.addEventListener('touchend', resumeOnGesture, {passive:true});
+      document.addEventListener('click', resumeOnGesture);
+      window.addEventListener('pageshow', playBackground);
       onMediaChange(narrowViewport, queueBackgroundSync);
       window.addEventListener('resize', queueBackgroundSync);
       window.addEventListener('orientationchange', queueBackgroundSync);
@@ -261,11 +274,25 @@
       });
       playBackground();
 
-      if (reducedMotion.matches) bgVideo.pause();
       const thread = document.querySelector('#thread');
       const form = document.querySelector('form');
       const input = document.querySelector('#email');
       const button = form.querySelector('button');
+      // Keep the composer and latest reply above the iOS keyboard.
+      const viewport = window.visualViewport;
+      const page = document.querySelector('.page');
+      function fitChat() {
+        const keyboard = viewport.scale === 1 && window.innerHeight - viewport.height > 100;
+        page.classList.toggle('keyboard', keyboard);
+        page.style.setProperty('--visible-height', keyboard ? viewport.height + 'px' : '100dvh');
+        page.style.setProperty('--visible-top', keyboard ? viewport.offsetTop + 'px' : '0px');
+        thread.scrollTop = thread.scrollHeight;
+      }
+      if (viewport) {
+        viewport.addEventListener('resize', fitChat);
+        viewport.addEventListener('scroll', fitChat);
+        fitChat();
+      }
       let joined = false;
       let sequence = 0;
 
@@ -282,21 +309,24 @@
       }
 
       const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+      function typing() {
+        const dots = document.createElement('div');
+        dots.className = 'bubble typing';
+        dots.setAttribute('aria-label','Ferra is typing');
+        dots.innerHTML = '<i></i><i></i><i></i>';
+        thread.append(dots);
+        thread.scrollTop = thread.scrollHeight;
+        return dots;
+      }
+
       async function say(lines, intro = false) {
         const id = ++sequence;
         for (const [index, line] of lines.entries()) {
-          if (!reducedMotion.matches) {
-            await pause(intro ? [460, 220, 480, 250][index] : 330);
-            if (id !== sequence) return;
-            const dots = document.createElement('div');
-            dots.className = 'bubble typing';
-            dots.setAttribute('aria-label','Ferra is typing');
-            dots.innerHTML = '<i></i><i></i><i></i>';
-            thread.append(dots);
-            thread.scrollTop = thread.scrollHeight;
-            await pause(intro ? [580, 1120, 900, 1080][index] : Math.min(1350, 370 + line.length * 17));
-            dots.remove();
-          }
+          await pause(intro ? [320, 330, 510, 360][index] : 280);
+          if (id !== sequence) return;
+          const dots = typing();
+          await pause(intro ? [820, 1550, 1150, 1480][index] : Math.min(1750, 590 + line.length * 22));
+          dots.remove();
           if (id !== sequence) return;
           bubble(line);
         }
@@ -356,7 +386,8 @@
         }
         button.disabled = true;
         input.readOnly = true;
-        const started = Date.now();
+        const dots = typing();
+        const minimumTyping = pause(1200);
         try {
           const response = await fetch('/api/subscribe', {
             method:'POST', headers:{'Content-Type':'application/json'},
@@ -371,18 +402,26 @@
           input.inputMode = 'text';
           input.autocomplete = 'off';
           document.querySelector('#note').textContent = 'Automated replies. Your messages stay on this page.';
-          if (!reducedMotion.matches) await pause(Math.max(0, 620 - (Date.now() - started)));
+          await minimumTyping;
+          // Keep the email stationary during the one-second silence.
+          dots.style.visibility = 'hidden';
+          await pause(1000);
           const heart = document.createElement('span');
           heart.className = 'reaction';
           heart.textContent = '♥';
           heart.setAttribute('aria-label', 'Liked by Ferra');
           sent.append(heart);
-          await say([duplicate ? 'you’re already on the list 🤍' : 'you’re in. see you at the drop 🤍']);
+          await pause(650);
+          dots.style.visibility = 'visible';
+          await pause(1050);
+          dots.remove();
+          bubble(duplicate ? 'you’re already on the list 🤍' : 'you’re in. see you at the drop 🤍');
         } catch (error) {
+          dots.remove();
           input.value = text;
           window.ferraRetry?.();
           window.turnstile?.reset();
-          say([error.message === 'turnstile' ? 'Verification failed. Please try again.' : 'I couldn’t confirm your signup. Please try again.']);
+          await say([error.message === 'turnstile' ? 'Verification failed. Please try again.' : 'I couldn’t confirm your signup. Please try again.']);
         } finally {
           input.readOnly = false;
           button.disabled = false;
