@@ -13,33 +13,28 @@
   :root {
     --bg: #17120e;
     --fg: #ffffff;
-    --muted: #d4d4d4;
-    --line: rgba(255, 255, 255, 0.28);
-    --panel: rgba(8, 8, 8, 0.58);
-    --font-sans: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    --headline-size: clamp(40px, 5.2vw, 70px);
-    --page-gutter: clamp(24px, 5vw, 76px);
-    --panel-radius: 2px;
-    --motion-fast: 0.2s;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --display: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --paper:#faf9f5;
+    --reply:#dcf7de;
+    --label:#111b19;
+    --secondary:#52605c;
+    --receipt:#076782;
+    --love:#dc2348;
+    --glass:rgba(16,23,23,.64);
+    --edge:rgba(255,255,255,.32);
+    --hint:#e8e9e7;
+    --shadow:rgba(0,0,0,.18);
+    --shade:rgba(5,9,10,.78);
+    --clear:transparent;
+    --radius:19px;
+    --inset:6px;
+    --control:44px;
+    --ease:cubic-bezier(.22,1,.36,1);
   }
-
-  html, body { width: 100%; min-height: 100%; }
-
-  body {
-    background: var(--bg);
-    color: var(--fg);
-    font-family: var(--font-sans);
-    font-weight: 300;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    min-height: 100vh;
-    min-height: 100svh;
-    line-height: 1.5;
-    letter-spacing: 0.01em;
-    overflow-x: hidden;
-  }
-
-  a { color: inherit; text-decoration: none; }
+  html,body { overflow-x:clip; min-height:100% }
+  body { background:var(--bg); color:var(--fg); font:400 16px/1.4 var(--font-sans); -webkit-font-smoothing:antialiased }
+  a { color:inherit; text-decoration:none }
 
   .background-media,
   .background-scrim {
@@ -68,50 +63,89 @@
     object-position: center;
   }
 
-  .background-scrim { background:linear-gradient(#0006,transparent 34%,#0002 50%,#000b); }
-  .page { position:relative; height:100dvh; min-height:310px; display:flex; flex-direction:column;
-    align-items:center; padding:clamp(16px,6vh,72px) 16px max(16px,env(safe-area-inset-bottom)); }
-  h1 { font-size:clamp(44px,8vh,92px); font-weight:800; letter-spacing:-.075em; line-height:1 }
-  main { width:min(100%,458px); margin-top:auto; min-height:0; display:flex; flex-direction:column }
-  #thread { overflow:auto; max-height:50dvh; scrollbar-width:none; padding:20px 14px; overscroll-behavior:contain;
-    mask-image:linear-gradient(transparent,black 14px) }
-  .bubble { position:relative; width:fit-content; max-width:88%; padding:7px 10px;
-    background:#fff; color:#141b20; border-radius:0 12px 12px 12px; font:400 16px/1.32 var(--font-sans);
-    letter-spacing:-.015em; overflow-wrap:anywhere; box-shadow:0 2px 6px #0002; animation:arrive .24s ease-out }
-  .bubble:before { content:""; position:absolute; top:0; left:-7px; border-top:11px solid white; border-left:9px solid transparent }
-  .bubble + .bubble { margin-top:5px }
-  .bubble.mine { margin:20px 0 13px auto; background:#d9fdd3; border-radius:12px 0 12px 12px }
-  .mine:before { left:auto; right:-7px; border:0; border-top:11px solid #d9fdd3; border-right:9px solid transparent }
-  .bubble:not(.mine) + .bubble:not(.mine) { border-top-left-radius:12px }
-  .bubble:not(.mine) + .bubble:not(.mine):before { display:none }
-  time { float:right; margin:7px 0 -2px 12px; font-size:10px; color:#58666b }
-  .mine time:after { content:"✓✓"; color:#168bb9; letter-spacing:-3px; margin:0 3px 0 4px; font-weight:bold }
-  .reaction { position:absolute; top:-15px; left:-13px; font-size:15px; line-height:26px;
-    width:27px; text-align:center; border-radius:50%; background:#fff; color:#f34665;
-    box-shadow:0 1px 5px #0003; animation:like .42s both; transform-origin:bottom right }
+  /* Keep the eyes and horizon sharp. Only the lower frame diffuses. */
+  .background-scrim {
+    background:linear-gradient(to bottom,var(--shade) -24%,var(--clear) 32%,var(--clear) 46%,var(--shade) 91%);
+  }
+  .background-scrim::before {
+    content:""; position:absolute; inset:44% 0 0;
+    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    -webkit-mask-image:linear-gradient(var(--clear),var(--fg) 90%);
+    mask-image:linear-gradient(var(--clear),var(--fg) 90%);
+  }
+  .page { position:relative; height:100vh; height:100dvh; min-height:300px;
+    display:flex; flex-direction:column; align-items:center;
+    padding:max(env(safe-area-inset-top),clamp(24px,6dvh,76px)) clamp(16px,4vw,36px) max(10px,env(safe-area-inset-bottom)) }
+  h1 { font:800 clamp(48px,8dvh,88px)/1 var(--display); letter-spacing:-.075em; padding-right:.075em;
+    min-width:0; overflow-wrap:break-word; text-shadow:0 2px 18px var(--shadow) }
+  main { width:min(100%,476px); margin-top:auto; min-height:0; display:flex; flex-direction:column }
+  #thread { overflow:auto; max-height:50dvh; scrollbar-width:none; padding:24px 12px 18px;
+    overscroll-behavior:contain; mask-image:linear-gradient(var(--clear),var(--fg) 18px) }
+  .bubble { position:relative; width:fit-content; max-width:88%; padding:9px 14px;
+    background:var(--paper); color:var(--label); border-radius:var(--radius);
+    border-bottom-left-radius:6px; font:400 16px/1.32 var(--font-sans);
+    letter-spacing:-.014em; overflow-wrap:anywhere; box-shadow:0 2px 6px var(--shadow);
+    animation:arrive .32s var(--ease); transform-origin:bottom left }
+  .bubble + .bubble { margin-top:4px }
+  .bubble:not(.mine) + .bubble:not(.mine) { border-top-left-radius:6px }
+  .bubble:last-child, .bubble:has(+ .mine) { border-bottom-left-radius:var(--radius) }
+  .bubble.mine { margin:22px 0 14px auto; background:var(--reply); border-radius:var(--radius);
+    border-bottom-right-radius:6px; transform-origin:bottom right }
+  time { float:right; margin:7px 0 -2px 12px; font-size:11px; font-variant-numeric:tabular-nums; color:var(--secondary) }
+  .mine time:after { content:"✓✓"; color:var(--receipt); letter-spacing:-3px; margin:0 3px 0 4px; font-weight:bold }
+  .reaction { position:absolute; top:-15px; left:-13px; font-size:16px; line-height:28px;
+    width:28px; text-align:center; border-radius:50%; background:var(--paper); color:var(--love);
+    box-shadow:0 1px 5px var(--shadow); animation:like .42s both; transform-origin:bottom right }
   @keyframes like { 0% { transform:scale(0) rotate(-18deg) } 60% { transform:scale(1.24) } 100% { transform:scale(1) } }
   .typing { display:flex; gap:4px; padding:14px }
-  i { width:6px; height:6px; border-radius:50%; background:#879490; animation:pulse .72s infinite alternate }
+  i { width:6px; height:6px; border-radius:50%; background:var(--secondary); animation:pulse .72s infinite alternate }
   i:nth-child(2) { animation-delay:.16s } i:last-child { animation-delay:.32s }
   @keyframes pulse { to { transform:translateY(-4px); opacity:.4 } }
   @keyframes arrive { from { opacity:0; transform:translateY(7px) scale(.98) } }
-  .row { display:flex; gap:7px }
-  #email { flex:1; min-width:0; border:0; border-radius:30px; padding:0 20px; font:16px var(--font-sans); color:#17231e }
-  button { border:0; border-radius:50%; width:49px; height:49px; background:#25d366; color:#082e22;
-    display:grid; place-items:center; cursor:pointer; transition:transform .18s }
-  button:hover { transform:scale(1.05) }
+  .row { display:flex; align-items:center; gap:8px; padding:var(--inset);
+    border-radius:calc(var(--control) / 2 + var(--inset) + 1px);
+    border:1px solid var(--edge); background:var(--glass);
+    -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+    box-shadow:0 6px 24px var(--shadow); transition:border-color .2s }
+  .row:focus-within { border-color:var(--fg) }
+  #email { flex:1; min-width:0; border:0; background:var(--clear); height:var(--control);
+    padding-left:15px; font:400 16px var(--font-sans); color:var(--fg) }
+  #email::placeholder { color:var(--hint); opacity:1 }
+  button { border:0; border-radius:50%; width:var(--control); height:var(--control);
+    background:var(--reply); color:var(--label); display:grid; place-items:center;
+    cursor:pointer; transition:transform .24s var(--ease) }
+  button svg { width:21px; height:21px }
+  button:active { transform:scale(.94) }
   button:disabled { opacity:.65; cursor:wait }
-  :focus-visible { outline:2px solid #8fffc8; outline-offset:3px }
-  footer, #note { text-align:center; font-size:12px; font-weight:400; text-shadow:0 1px 5px #000 }
-  #note { margin:11px auto }
-  footer { display:flex; gap:22px; color:#eee }
-  a:hover { text-decoration:underline }
+  #motion { position:absolute; top:max(16px,env(safe-area-inset-top)); right:16px; color:var(--fg);
+    background:var(--glass); border:1px solid var(--edge) }
+  #motion svg { width:16px; height:16px }
+  #motion[aria-label="Pause video"] .play, #motion[aria-label="Play video"] .pause { display:none }
+  :focus-visible { outline:2px solid var(--fg); outline-offset:3px }
+  #email:focus-visible { outline:none }
+  .row:has(#email:focus-visible) { outline:2px solid var(--fg); outline-offset:3px }
+  footer, #note, noscript { text-align:center; font-size:13px; text-shadow:0 1px 5px var(--shadow) }
+  #note { margin:14px auto 2px; text-wrap:balance }
+  footer { display:flex; gap:24px; color:var(--hint) }
+  footer a { min-height:44px; min-width:44px; display:grid; place-items:center }
+  footer a:hover { text-decoration:underline }
   .honeypot { position:absolute; left:-9999px }
+  @media(max-width:540px) {
+    #thread { padding-inline:4px; max-height:47dvh }
+    .bubble { max-width:92%; padding:8px 12px }
+    .bubble.mine { max-width:93% }
+    #note { font-size:12px }
+  }
   @media(max-height:560px) {
-    .page { padding-block:8px } h1 { font-size:28px } #note { margin:5px auto } footer { font-size:11px }
+    .page { padding-block:6px } h1 { font-size:30px } #note { margin:5px auto } footer { font-size:12px }
+    #motion { top:4px } #thread { padding-block:16px 10px }
+  }
+  @media(prefers-reduced-transparency:reduce) {
+    .background-scrim::before { display:none }
+    .row, #motion { background:var(--label) }
   }
   @media(prefers-reduced-motion:reduce) {
-    * { animation:none!important; transition:none!important } .background-video { display:none }
+    * { animation:none!important; transition:none!important } .background-video, #motion { display:none }
   }
 </style>
 </head>
@@ -121,7 +155,7 @@
       <source media="(max-width: 700px)" srcset="/assets/ferra-bg-mobile-v1.webp">
       <img src="/assets/ferra-bg-desktop-v1.webp" alt="" fetchpriority="high" decoding="async">
     </picture>
-    <video id="bg-video" class="background-video" autoplay muted loop playsinline preload="auto" tabindex="-1">
+    <video id="bg-video" class="background-video" muted loop playsinline preload="auto" tabindex="-1">
       <source src="/assets/ferra-bg-mobile-v1.mp4" type="video/mp4" media="(max-width: 700px)">
       <source src="/assets/ferra-bg-desktop-v1.mp4" type="video/mp4">
     </video>
@@ -130,6 +164,13 @@
 
   <div class="page">
     <h1><a href="/">FERRA</a></h1>
+    <button id="motion" type="button" aria-label="Pause video">
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+        <path class="pause" d="M3 2h3v12H3zm7 0h3v12h-3z"/>
+        <path class="play" d="M4 1.5 15 8 4 14.5Z"/>
+      </svg>
+    </button>
+    <noscript>Enable JavaScript to join the drop list or email admin@ferra.es.</noscript>
     <main aria-label="Drop waitlist">
       <div id="thread" role="log" aria-label="Conversation with Ferra" tabindex="0"></div>
       <form id="sub-form" novalidate>
@@ -154,9 +195,23 @@
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
       const narrowViewport = window.matchMedia('(max-width: 700px)');
 
+      const motion = document.getElementById('motion');
+      let paused = false;
+      function syncMotion() {
+        motion.setAttribute('aria-label', bgVideo.paused ? 'Play video' : 'Pause video');
+      }
+      bgVideo.addEventListener('play', syncMotion);
+      bgVideo.addEventListener('pause', syncMotion);
+      motion.addEventListener('click', () => {
+        paused = !bgVideo.paused;
+        if (paused) bgVideo.pause();
+        else playBackground();
+      });
+      syncMotion();
+
       function playBackground() {
-        if (!reducedMotion.matches && !document.hidden) {
-          bgVideo.play().catch(() => {});
+        if (!paused && !reducedMotion.matches && !document.hidden) {
+          bgVideo.play().catch(syncMotion);
         }
       }
 
@@ -306,7 +361,7 @@
           input.placeholder = 'Message';
           input.inputMode = 'text';
           input.autocomplete = 'off';
-          document.querySelector('#note').textContent = 'Automated replies · Your messages stay on this page';
+          document.querySelector('#note').textContent = 'Automated replies. Your messages stay on this page.';
           if (!reducedMotion.matches) await pause(Math.max(0, 620 - (Date.now() - started)));
           const heart = document.createElement('span');
           heart.className = 'reaction';
