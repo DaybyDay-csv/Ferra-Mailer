@@ -27,7 +27,7 @@
     --shadow:rgba(0,0,0,.18);
     --shade:rgba(5,9,10,.78);
     --clear:transparent;
-    --radius:19px;
+    --radius:10px;
     --inset:6px;
     --control:44px;
     --ease:cubic-bezier(.22,1,.36,1);
@@ -84,14 +84,19 @@
   #messages { flex:none; margin-top:auto; display:flow-root }
   .bubble { position:relative; width:fit-content; max-width:88%; padding:9px 14px;
     background:var(--paper); color:var(--label); border-radius:var(--radius);
-    border-bottom-left-radius:6px; font:400 16px/1.32 var(--font-sans);
+    font:400 16px/1.32 var(--font-sans);
     letter-spacing:-.014em; overflow-wrap:anywhere; box-shadow:0 2px 6px var(--shadow);
     animation:arrive .32s var(--ease); transform-origin:bottom left }
   .bubble + .bubble { margin-top:4px }
-  .bubble:not(.mine) + .bubble:not(.mine) { border-top-left-radius:6px }
-  .bubble:last-child, .bubble:has(+ .mine) { border-bottom-left-radius:var(--radius) }
-  .bubble.mine { margin:22px 0 14px auto; background:var(--reply); border-radius:var(--radius);
-    border-bottom-right-radius:6px; transform-origin:bottom right }
+  .bubble.mine { margin:22px 0 14px auto; background:var(--reply); transform-origin:bottom right }
+  /* A curved tail finishes each run, even while the next reply is being typed. */
+  .bubble:not(.mine,.typing):not(:has(+ .bubble:not(.mine,.typing)))::after,
+  .bubble.mine:not(:has(+ .mine))::after {
+    content:""; position:absolute; bottom:0; left:-9px; width:18px; height:20px;
+    background:inherit; pointer-events:none;
+    clip-path:path("M9 0 C9 10 8 16 0 20 Q9 20 15 16 L18 15 L18 0 Z");
+  }
+  .bubble.mine:not(:has(+ .mine))::after { left:auto; right:-9px; transform:scaleX(-1) }
   time { float:right; margin:7px 0 -2px 12px; font-size:11px; font-variant-numeric:tabular-nums; color:var(--secondary) }
   .mine time:after { content:"✓✓"; color:var(--receipt); letter-spacing:-3px; margin:0 3px 0 4px; font-weight:bold }
   .reaction { position:absolute; bottom:-14px; right:8px; z-index:1; font-size:16px; line-height:28px;
@@ -134,7 +139,7 @@
   footer a:hover { text-decoration:underline }
   .honeypot { position:absolute; left:-9999px }
   @media(max-width:540px) {
-    #thread { padding-inline:4px; height:47dvh }
+    #thread { padding-inline:11px; height:47dvh }
     .bubble { max-width:92%; padding:8px 12px }
     .bubble.mine { max-width:93% }
     #note { font-size:12px }
