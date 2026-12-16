@@ -73,19 +73,23 @@
     align-items:center; padding:clamp(16px,6vh,72px) 16px max(16px,env(safe-area-inset-bottom)); }
   h1 { font-size:clamp(44px,8vh,92px); font-weight:800; letter-spacing:-.075em; line-height:1 }
   main { width:min(100%,458px); margin-top:auto; min-height:0; display:flex; flex-direction:column }
-  #thread { overflow:auto; max-height:50dvh; scrollbar-width:none; padding:16px 9px; overscroll-behavior:contain;
+  #thread { overflow:auto; max-height:50dvh; scrollbar-width:none; padding:20px 14px; overscroll-behavior:contain;
     mask-image:linear-gradient(transparent,black 14px) }
   .bubble { position:relative; width:fit-content; max-width:88%; padding:7px 10px;
     background:#fff; color:#141b20; border-radius:0 12px 12px 12px; font:400 16px/1.32 var(--font-sans);
     letter-spacing:-.015em; overflow-wrap:anywhere; box-shadow:0 2px 6px #0002; animation:arrive .24s ease-out }
   .bubble:before { content:""; position:absolute; top:0; left:-7px; border-top:11px solid white; border-left:9px solid transparent }
   .bubble + .bubble { margin-top:5px }
-  .bubble.mine { margin:13px 0 13px auto; background:#d9fdd3; border-radius:12px 0 12px 12px }
+  .bubble.mine { margin:20px 0 13px auto; background:#d9fdd3; border-radius:12px 0 12px 12px }
   .mine:before { left:auto; right:-7px; border:0; border-top:11px solid #d9fdd3; border-right:9px solid transparent }
   .bubble:not(.mine) + .bubble:not(.mine) { border-top-left-radius:12px }
   .bubble:not(.mine) + .bubble:not(.mine):before { display:none }
   time { float:right; margin:7px 0 -2px 12px; font-size:10px; color:#58666b }
   .mine time:after { content:"✓✓"; color:#168bb9; letter-spacing:-3px; margin:0 3px 0 4px; font-weight:bold }
+  .reaction { position:absolute; top:-15px; left:-13px; font-size:15px; line-height:26px;
+    width:27px; text-align:center; border-radius:50%; background:#fff; color:#f34665;
+    box-shadow:0 1px 5px #0003; animation:like .42s both; transform-origin:bottom right }
+  @keyframes like { 0% { transform:scale(0) rotate(-18deg) } 60% { transform:scale(1.24) } 100% { transform:scale(1) } }
   .typing { display:flex; gap:4px; padding:14px }
   i { width:6px; height:6px; border-radius:50%; background:#879490; animation:pulse .72s infinite alternate }
   i:nth-child(2) { animation-delay:.16s } i:last-child { animation-delay:.32s }
@@ -134,7 +138,7 @@
           data-size="flexible" data-appearance="interaction-only"></div>
         <div class="row">
           <input id="email" type="text" inputmode="email" enterkeyhint="send" autocomplete="email"
-            autocapitalize="off" maxlength="254" aria-label="Email or message" aria-describedby="note" placeholder="Your email or a message">
+            autocapitalize="off" maxlength="1000" aria-label="Email or message" aria-describedby="note" placeholder="Your email or a message">
           <button type="submit" aria-label="Send"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3l21 9-21 9 2-8 12-1-12-1z"/></svg></button>
         </div>
         <p id="note">Send your email to join the drop list. Unsubscribe anytime.</p>
@@ -213,17 +217,20 @@
         return node;
       }
 
-      async function say(lines) {
+      const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+      async function say(lines, intro = false) {
         const id = ++sequence;
-        for (const line of lines) {
+        for (const [index, line] of lines.entries()) {
           if (!reducedMotion.matches) {
+            await pause(intro ? [460, 220, 480, 250][index] : 330);
+            if (id !== sequence) return;
             const dots = document.createElement('div');
             dots.className = 'bubble typing';
             dots.setAttribute('aria-label','Ferra is typing');
             dots.innerHTML = '<i></i><i></i><i></i>';
             thread.append(dots);
             thread.scrollTop = thread.scrollHeight;
-            await new Promise(done => setTimeout(done, 390 + line.length * 13));
+            await pause(intro ? [580, 1120, 900, 1080][index] : Math.min(1350, 370 + line.length * 17));
             dots.remove();
           }
           if (id !== sequence) return;
@@ -231,20 +238,35 @@
         }
       }
 
-      say(['Hey, it’s Ferra.', 'We’re putting the finishing touches on our next drop.',
-        'Want a heads-up when it goes live?', 'Send your email here and we’ll let you know.']);
+      say(['hey, it’s Ferra', 'we’re almost ready to show you the new collection',
+        'want to know the moment it drops?', 'leave your email here and we’ll let you know'], true);
 
+      let nextHint = 0;
       function answer(text) {
-        if (/price|cost|how much/i.test(text)) return 'We haven’t shared prices yet.';
+        if (/price|cost|how much/i.test(text)) return 'keeping the price under wraps for now 🤫';
         if (/when|date|time|cuándo/i.test(text)) return joined
-          ? 'The date is still under wraps. You’re on the list for the launch email.'
-          : 'No date to share yet. Send your email here for a heads-up.';
-        if (/size|fit|talla|stock|piece|collection/i.test(text)) return 'We’re keeping the pieces under wraps for now. 🤫';
-        if (/contact|human|help|support/i.test(text)) return 'You can reach the team at admin@ferra.es.';
-        if (/bot|agent|real person/i.test(text)) return 'I’m Ferra’s automated drop assistant.';
-        if (/thank|gracias/i.test(text)) return 'Anytime 🤍';
-        return joined ? 'That’s all I can share for now. See you at the drop 🤍'
-          : 'Ask me about the drop or send your email to join the list.';
+          ? 'no date to share yet. we’ll email you when it’s live'
+          : 'we haven’t announced a date yet. want an email when it drops?';
+        if (/size|fit|talla/i.test(text)) return 'we haven’t shared the fit details yet';
+        if (/stock|limited/i.test(text)) return 'we haven’t revealed how many pieces there’ll be yet';
+        if (/contact|human|help|support/i.test(text)) return 'you can reach the team at admin@ferra.es';
+        if (/bot|agent|real person/i.test(text)) return 'I’m Ferra’s automated drop assistant';
+        if (/thank|gracias/i.test(text)) return 'anytime 🤍';
+        if (/^(hey|hi|hello|hola)\b/i.test(text)) return joined ? 'hey again 👋' : 'hey 👋 want in on the drop?';
+        if (/^(yes|yeah|ok|sure|i want|count me|sí)/i.test(text)) return joined ? 'you’re all set 🤍' : 'perfect, what’s your email?';
+        const hints = joined
+          ? ['nice try 🤭 that’s all I can say for now', 'you’ll see it when we drop', 'keep an eye on your inbox 😉']
+          : ['want a heads-up? send me your email', 'I can put you on the list. what’s your email?'];
+        return hints[nextHint++ % hints.length];
+      }
+
+      // Keep the full chat local. Only one unambiguous address can be submitted.
+      function extractEmail(text) {
+        const candidates = text.match(/[^\s,;:<>()[\]{}"“”!?]+@[^\s,;:<>()[\]{}"“”!?]+/gu) || [];
+        if (candidates.length !== 1 || text.split('@').length !== 2) return null;
+        const email = candidates[0].replace(/^['‘]+|[.'’]+$/g, '');
+        if (email.length > 254 || email.includes('..')) return null;
+        return /^[a-z0-9_%+'-][a-z0-9._%+'-]{0,63}(?<!\.)@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(email) ? email : null;
       }
 
       form.addEventListener('submit', async event => {
@@ -253,14 +275,15 @@
         if (!text || button.disabled || form.elements.company.value) return;
         ++sequence;
         thread.querySelector('.typing')?.remove();
-        bubble(text, true);
+        const sent = bubble(text, true);
         input.value = '';
-        if (!text.includes('@') && !/^[^ ]+\.[a-z]{2,}$/i.test(text)) {
-          return say([answer(text)]);
+        if (!text.includes('@')) return say([answer(text)]);
+        if (/unsubscribe|don’t|don't|do not|remove me|no me (apuntes|suscribas)|baja/i.test(text)) {
+          return say(['I haven’t signed you up. For list changes, contact admin@ferra.es']);
         }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
-          return say(['That email looks incomplete. Could you check it?']);
-        }
+        if (text.split('@').length > 2) return say(['which one should I use? send just one email']);
+        const email = extractEmail(text);
+        if (!email) return say(['That email looks incomplete. Could you check it?']);
         if (joined) return say(['You’re already on the list. I haven’t added another address.']);
         const token = form.elements['cf-turnstile-response']?.value;
         if (!token) {
@@ -269,10 +292,11 @@
         }
         button.disabled = true;
         input.readOnly = true;
+        const started = Date.now();
         try {
           const response = await fetch('/api/subscribe', {
             method:'POST', headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({ email:text, turnstileToken:token }),
+            body:JSON.stringify({ email, turnstileToken:token }),
             signal:AbortSignal.timeout(15000)
           });
           const data = await response.json();
@@ -283,7 +307,13 @@
           input.inputMode = 'text';
           input.autocomplete = 'off';
           document.querySelector('#note').textContent = 'Automated replies · Your messages stay on this page';
-          say([duplicate ? 'You’re already on the list 🤍' : 'You’re on the list 🤍', 'Watch your inbox when the collection drops.']);
+          if (!reducedMotion.matches) await pause(Math.max(0, 620 - (Date.now() - started)));
+          const heart = document.createElement('span');
+          heart.className = 'reaction';
+          heart.textContent = '♥';
+          heart.setAttribute('aria-label', 'Liked by Ferra');
+          sent.append(heart);
+          await say([duplicate ? 'you’re already on the list 🤍' : 'you’re in. see you at the drop 🤍']);
         } catch (error) {
           input.value = text;
           window.turnstile?.reset();
