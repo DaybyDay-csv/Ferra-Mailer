@@ -48,7 +48,7 @@
   .background-media {
     z-index: 0;
     overflow: hidden;
-    background: var(--bg) url('/assets/ferra-bg-desktop-v1.webp') center / cover no-repeat;
+    background: var(--bg);
   }
 
   .background-poster,
@@ -63,13 +63,22 @@
     object-position: center;
   }
 
+  .background-video { opacity:0; transition:opacity .32s ease-out }
+  .background-video[data-ready] { opacity:1 }
+  .initial { display:inline-block; transform-origin:50% 50% }
+  h1[data-loading] .initial { animation:turnF 1.65s .45s ease-in-out 3 }
+  @keyframes turnF {
+    0%,100% { transform:perspective(4em) rotateY(0); text-shadow:0 2px 18px var(--shadow) }
+    48% { transform:perspective(4em) rotateY(-60deg);
+      text-shadow:1px 0 #e1d6c6,2px 0 #cbbba3,3px 0 #aa967a,4px 0 #806c54,7px 3px 10px var(--shadow) }
+  }
   /* Keep the eyes and horizon sharp. Only the lower frame diffuses. */
   .background-scrim {
     background:linear-gradient(to bottom,var(--shade) -24%,var(--clear) 32%,var(--clear) 46%,var(--shade) 91%);
   }
   .background-scrim::before {
-    content:""; position:absolute; inset:44% 0 0;
-    -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+    content:""; position:absolute; inset:63% 0 0;
+    -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
     -webkit-mask-image:linear-gradient(var(--clear),var(--fg) 90%);
     mask-image:linear-gradient(var(--clear),var(--fg) 90%);
   }
@@ -169,18 +178,18 @@
 <body>
   <div class="background-media" aria-hidden="true">
     <picture class="background-poster">
-      <source media="(max-width: 700px)" srcset="/assets/ferra-bg-mobile-v1.webp">
+      <source media="(max-aspect-ratio: 1/1)" srcset="/assets/ferra-bg-mobile-v1.webp">
       <img src="/assets/ferra-bg-desktop-v1.webp" alt="" fetchpriority="high" decoding="async">
     </picture>
     <video id="bg-video" class="background-video" autoplay muted loop playsinline webkit-playsinline preload="auto" tabindex="-1">
-      <source src="/assets/ferra-bg-mobile-v1.mp4" type="video/mp4" media="(max-width: 700px)">
-      <source src="/assets/ferra-bg-desktop-v1.mp4" type="video/mp4">
+      <source src="/assets/ferra-bg-mobile-v2.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)">
+      <source src="/assets/ferra-bg-desktop-v2.mp4" type="video/mp4">
     </video>
   </div>
   <div class="background-scrim" aria-hidden="true"></div>
 
   <div class="page">
-    <h1><a href="/">FERRA</a></h1>
+    <h1 data-loading><a href="/" aria-label="FERRA"><span class="initial">F</span>ERRA</a></h1>
     <button id="motion" type="button" aria-label="Pause video">
       <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
         <path class="pause" d="M3 2h3v12H3zm7 0h3v12h-3z"/>
@@ -218,7 +227,22 @@
     (function () {
       const bgVideo = document.getElementById('bg-video');
       bgVideo.defaultMuted = bgVideo.muted = bgVideo.playsInline = true;
-      const narrowViewport = window.matchMedia('(max-width: 700px)');
+      const narrowViewport = window.matchMedia('(max-aspect-ratio: 1/1)');
+
+      const title = document.querySelector('h1');
+      function stopLoader() { title.removeAttribute('data-loading'); }
+      function showVideo() {
+        if (bgVideo.readyState < 2) return;
+        bgVideo.setAttribute('data-ready', '');
+        stopLoader();
+      }
+      bgVideo.addEventListener('canplay', showVideo);
+      bgVideo.addEventListener('playing', showVideo);
+      bgVideo.addEventListener('error', () => {
+        bgVideo.removeAttribute('data-ready');
+        stopLoader();
+      });
+      if (bgVideo.readyState >= 3) showVideo();
 
       const motion = document.getElementById('motion');
       let paused = false;
@@ -236,16 +260,18 @@
 
       function playBackground() {
         if (!paused && bgVideo.paused && !document.hidden) {
-          bgVideo.play().catch(syncMotion);
+          bgVideo.play().catch(() => { syncMotion(); stopLoader(); });
         }
       }
 
       function syncBackgroundSource() {
         const expected = narrowViewport.matches
-          ? '/assets/ferra-bg-mobile-v1.mp4'
-          : '/assets/ferra-bg-desktop-v1.mp4';
+          ? '/assets/ferra-bg-mobile-v2.mp4'
+          : '/assets/ferra-bg-desktop-v2.mp4';
         if (bgVideo.currentSrc && !bgVideo.currentSrc.endsWith(expected)) {
           const position = bgVideo.currentTime;
+          bgVideo.removeAttribute('data-ready');
+          title.setAttribute('data-loading', '');
           bgVideo.src = expected;
           bgVideo.load();
           bgVideo.addEventListener('loadedmetadata', () => {
