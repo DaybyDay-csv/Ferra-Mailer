@@ -79,8 +79,9 @@
   h1 { font:800 clamp(48px,8dvh,88px)/1 var(--display); letter-spacing:-.075em; padding-right:.075em;
     min-width:0; overflow-wrap:break-word; text-shadow:0 2px 18px var(--shadow) }
   main { width:min(100%,476px); margin-top:auto; min-height:0; display:flex; flex-direction:column }
-  #thread { overflow:auto; max-height:50dvh; scrollbar-width:none; padding:24px 12px 18px;
+  #thread { overflow:auto; overflow-anchor:none; display:flex; flex-direction:column; height:50dvh; scrollbar-width:none; padding:24px 12px 18px;
     overscroll-behavior:contain; mask-image:linear-gradient(var(--clear),var(--fg) 18px) }
+  #messages { flex:none; margin-top:auto; display:flow-root }
   .bubble { position:relative; width:fit-content; max-width:88%; padding:9px 14px;
     background:var(--paper); color:var(--label); border-radius:var(--radius);
     border-bottom-left-radius:6px; font:400 16px/1.32 var(--font-sans);
@@ -133,14 +134,14 @@
   footer a:hover { text-decoration:underline }
   .honeypot { position:absolute; left:-9999px }
   @media(max-width:540px) {
-    #thread { padding-inline:4px; max-height:47dvh }
+    #thread { padding-inline:4px; height:47dvh }
     .bubble { max-width:92%; padding:8px 12px }
     .bubble.mine { max-width:93% }
     #note { font-size:12px }
   }
   @media(max-height:560px) {
     .page { padding-block:6px } h1 { font-size:30px } #note { margin:5px auto } footer { font-size:12px }
-    #motion { top:4px } #thread { padding-block:16px 10px }
+    #motion { top:4px } #thread { padding-block:16px 16px }
   }
   @media(prefers-reduced-transparency:reduce) {
     .background-scrim::before { display:none }
@@ -149,7 +150,7 @@
   .page.keyboard { padding-block:4px; top:var(--visible-top,0px) }
   .keyboard h1 { font-size:28px }
   .keyboard #motion { top:3px }
-  .keyboard #thread { max-height:none; padding-block:16px 10px }
+  .keyboard #thread { height:100dvh; padding-block:16px 16px }
   .keyboard #note { margin:5px auto; font-size:12px }
   .keyboard footer { display:none }
   @media(prefers-reduced-motion:reduce) {
@@ -183,7 +184,7 @@
     </button>
     <noscript>Enable JavaScript to join the drop list or email admin@ferra.es.</noscript>
     <main aria-label="Drop waitlist">
-      <div id="thread" role="log" aria-label="Conversation with Ferra" tabindex="0"></div>
+      <div id="thread" role="log" aria-label="Conversation with Ferra" tabindex="0"><div id="messages"></div></div>
       <form id="sub-form" novalidate>
         <input class="honeypot" name="company" tabindex="-1" aria-hidden="true" autocomplete="off">
         <div class="row">
@@ -296,6 +297,25 @@
       let joined = false;
       let sequence = 0;
 
+      const messages = document.querySelector('#messages');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let shift;
+      // Measure from the current visual position even if a previous move is still running.
+      function updateMessages(next) {
+        const before = messages.getBoundingClientRect().top;
+        shift?.cancel();
+        messages.querySelector('.typing')?.remove();
+        if (next) messages.append(next);
+        thread.scrollTop = thread.scrollHeight;
+        const delta = before - messages.getBoundingClientRect().top;
+        if (reduceMotion.matches || !messages.animate || Math.abs(delta) < 1 ||
+            Math.abs(delta) > thread.clientHeight) return;
+        shift = messages.animate([
+          { transform: 'translateY(' + delta + 'px)' },
+          { transform: 'translateY(0)' }
+        ], { duration: 250, easing: 'cubic-bezier(.2,.75,.25,1)' });
+      }
+
       function bubble(text, mine = false) {
         const node = document.createElement('div');
         node.className = mine ? 'bubble mine' : 'bubble';
@@ -303,8 +323,7 @@
         const stamp = document.createElement('time');
         stamp.textContent = new Date().toTimeString().slice(0,5);
         node.append(stamp);
-        thread.append(node);
-        thread.scrollTop = thread.scrollHeight;
+        updateMessages(node);
         return node;
       }
 
@@ -314,9 +333,7 @@
         dots.className = 'bubble typing';
         dots.setAttribute('aria-label','Ferra is typing');
         dots.innerHTML = '<i></i><i></i><i></i>';
-        thread.append(dots);
-        thread.scrollTop = thread.scrollHeight;
-        return dots;
+        updateMessages(dots);
       }
 
       async function say(lines, intro = false) {
@@ -324,9 +341,8 @@
         for (const [index, line] of lines.entries()) {
           await pause(intro ? [320, 330, 510, 360][index] : 280);
           if (id !== sequence) return;
-          const dots = typing();
+          typing();
           await pause(intro ? [820, 1550, 1150, 1480][index] : Math.min(1750, 590 + line.length * 22));
-          dots.remove();
           if (id !== sequence) return;
           bubble(line);
         }
@@ -368,7 +384,6 @@
         const text = input.value.trim();
         if (!text || button.disabled || form.elements.company.value) return;
         ++sequence;
-        thread.querySelector('.typing')?.remove();
         const sent = bubble(text, true);
         input.value = '';
         if (!text.includes('@')) return say([answer(text)]);
@@ -386,7 +401,7 @@
         }
         button.disabled = true;
         input.readOnly = true;
-        const dots = typing();
+        typing();
         const minimumTyping = pause(1200);
         try {
           const response = await fetch('/api/subscribe', {
@@ -403,8 +418,7 @@
           input.autocomplete = 'off';
           document.querySelector('#note').textContent = 'Automated replies. Your messages stay on this page.';
           await minimumTyping;
-          // Keep the email stationary during the one-second silence.
-          dots.style.visibility = 'hidden';
+          updateMessages();
           await pause(1000);
           const heart = document.createElement('span');
           heart.className = 'reaction';
@@ -412,12 +426,11 @@
           heart.setAttribute('aria-label', 'Liked by Ferra');
           sent.append(heart);
           await pause(650);
-          dots.style.visibility = 'visible';
+          typing();
           await pause(1050);
-          dots.remove();
           bubble(duplicate ? 'you’re already on the list 🤍' : 'you’re in. see you at the drop 🤍');
         } catch (error) {
-          dots.remove();
+          updateMessages();
           input.value = text;
           window.ferraRetry?.();
           window.turnstile?.reset();
