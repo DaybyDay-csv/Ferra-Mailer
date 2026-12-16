@@ -68,283 +68,46 @@
     object-position: center;
   }
 
-  .background-scrim {
-    z-index: 1;
-    background:
-      linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.32) 48%, rgba(0, 0, 0, 0.12) 100%),
-      linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 34%, rgba(0, 0, 0, 0.32) 100%);
+  .background-scrim { background:linear-gradient(#0006,transparent 34%,#0002 50%,#000b); }
+  .page { position:relative; height:100dvh; min-height:310px; display:flex; flex-direction:column;
+    align-items:center; padding:clamp(16px,6vh,72px) 16px max(16px,env(safe-area-inset-bottom)); }
+  h1 { font-size:clamp(44px,8vh,92px); font-weight:800; letter-spacing:-.075em; line-height:1 }
+  main { width:min(100%,458px); margin-top:auto; min-height:0; display:flex; flex-direction:column }
+  #thread { overflow:auto; max-height:50dvh; scrollbar-width:none; padding:16px 9px; overscroll-behavior:contain;
+    mask-image:linear-gradient(transparent,black 14px) }
+  .bubble { position:relative; width:fit-content; max-width:88%; padding:7px 10px;
+    background:#fff; color:#141b20; border-radius:0 12px 12px 12px; font:400 16px/1.32 var(--font-sans);
+    letter-spacing:-.015em; overflow-wrap:anywhere; box-shadow:0 2px 6px #0002; animation:arrive .24s ease-out }
+  .bubble:before { content:""; position:absolute; top:0; left:-7px; border-top:11px solid white; border-left:9px solid transparent }
+  .bubble + .bubble { margin-top:5px }
+  .bubble.mine { margin:13px 0 13px auto; background:#d9fdd3; border-radius:12px 0 12px 12px }
+  .mine:before { left:auto; right:-7px; border:0; border-top:11px solid #d9fdd3; border-right:9px solid transparent }
+  .bubble:not(.mine) + .bubble:not(.mine) { border-top-left-radius:12px }
+  .bubble:not(.mine) + .bubble:not(.mine):before { display:none }
+  time { float:right; margin:7px 0 -2px 12px; font-size:10px; color:#58666b }
+  .mine time:after { content:"✓✓"; color:#168bb9; letter-spacing:-3px; margin:0 3px 0 4px; font-weight:bold }
+  .typing { display:flex; gap:4px; padding:14px }
+  i { width:6px; height:6px; border-radius:50%; background:#879490; animation:pulse .72s infinite alternate }
+  i:nth-child(2) { animation-delay:.16s } i:last-child { animation-delay:.32s }
+  @keyframes pulse { to { transform:translateY(-4px); opacity:.4 } }
+  @keyframes arrive { from { opacity:0; transform:translateY(7px) scale(.98) } }
+  .row { display:flex; gap:7px }
+  #email { flex:1; min-width:0; border:0; border-radius:30px; padding:0 20px; font:16px var(--font-sans); color:#17231e }
+  button { border:0; border-radius:50%; width:49px; height:49px; background:#25d366; color:#082e22;
+    display:grid; place-items:center; cursor:pointer; transition:transform .18s }
+  button:hover { transform:scale(1.05) }
+  button:disabled { opacity:.65; cursor:wait }
+  :focus-visible { outline:2px solid #8fffc8; outline-offset:3px }
+  footer, #note { text-align:center; font-size:12px; font-weight:400; text-shadow:0 1px 5px #000 }
+  #note { margin:11px auto }
+  footer { display:flex; gap:22px; color:#eee }
+  a:hover { text-decoration:underline }
+  .honeypot { position:absolute; left:-9999px }
+  @media(max-height:560px) {
+    .page { padding-block:8px } h1 { font-size:28px } #note { margin:5px auto } footer { font-size:11px }
   }
-
-  .page {
-    position: relative;
-    z-index: 2;
-    min-height: 100vh;
-    min-height: 100svh;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 34px var(--page-gutter) 24px;
-  }
-
-  .wordmark {
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.5em;
-    text-indent: 0.5em;
-    color: #ffffff;
-    text-shadow: 0 1px 16px rgba(0, 0, 0, 0.5);
-  }
-
-  main {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    padding: 32px var(--page-gutter);
-  }
-
-  .container {
-    width: min(100%, 520px);
-    padding: clamp(28px, 3.4vw, 46px);
-    text-align: left;
-    background: var(--panel);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: var(--panel-radius);
-    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
-    -webkit-backdrop-filter: blur(16px) saturate(82%);
-    backdrop-filter: blur(16px) saturate(82%);
-  }
-
-  .eyebrow {
-    font-size: 12px;
-    font-weight: 400;
-    letter-spacing: 0.4em;
-    text-transform: uppercase;
-    color: var(--muted);
-    margin-bottom: 24px;
-  }
-
-  h1.headline {
-    font-size: var(--headline-size);
-    font-weight: 200;
-    letter-spacing: -0.035em;
-    line-height: 1.04;
-    color: #ffffff;
-    margin-bottom: 22px;
-    text-wrap: balance;
-  }
-
-  .lede {
-    font-size: 15px;
-    font-weight: 300;
-    line-height: 1.65;
-    color: var(--muted);
-    max-width: 430px;
-    margin: 0 0 32px;
-  }
-
-  .divider {
-    width: 32px;
-    height: 1px;
-    background: var(--line);
-    margin: 0 0 32px;
-  }
-
-  .form-block { width: 100%; }
-
-  .form-label {
-    display: block;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.35em;
-    text-transform: uppercase;
-    color: #f0f0f0;
-    margin-bottom: 14px;
-  }
-
-  .form-row {
-    display: flex;
-    border: 1px solid var(--line);
-    background: rgba(8, 8, 8, 0.74);
-  }
-  .form-row:focus-within { border-color: rgba(255, 255, 255, 0.82); }
-
-  .form-row input {
-    flex: 1;
-    min-width: 0;
-    background: transparent;
-    border: 0;
-    outline: none;
-    padding: 16px 18px;
-    color: #ffffff;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 300;
-    letter-spacing: 0.02em;
-  }
-  .form-row input::placeholder { color: #b5b5b5; opacity: 1; }
-
-  .form-row button {
-    background: #ffffff;
-    color: #1a1a1a;
-    border: 0;
-    padding: 0 26px;
-    font-family: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: background var(--motion-fast) ease, color var(--motion-fast) ease;
-  }
-  .form-row button:hover:not(:disabled) { background: #e8e8e8; }
-  .form-row button:disabled { opacity: 0.5; cursor: wait; }
-
-  .form-row input:focus-visible,
-  .form-row button:focus-visible,
-  a:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: 3px;
-  }
-
-  .turnstile-wrap { margin-top: 18px; display: flex; justify-content: flex-start; min-height: 65px; }
-
-  .form-msg {
-    margin-top: 18px;
-    font-size: 12px;
-    font-weight: 400;
-    letter-spacing: 0.25em;
-    text-transform: uppercase;
-    min-height: 14px;
-  }
-  .form-msg.ok { color: #eeeeee; }
-  .form-msg.err { color: #ffd0d0; }
-
-  .honeypot { position: absolute; left: -9999px; opacity: 0; pointer-events: none; }
-
-  footer {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 24px;
-    padding: 24px var(--page-gutter) 32px;
-    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.65);
-  }
-
-  .footstamps {
-    display: flex;
-    justify-content: flex-start;
-    gap: 18px;
-    flex-wrap: wrap;
-  }
-
-  .footstamp {
-    font-size: 12px;
-    font-weight: 400;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    color: #d0d0d0;
-    padding: 6px 0;
-  }
-
-  .footstamp a {
-    color: inherit;
-    text-decoration: none;
-    transition: color var(--motion-fast) ease;
-  }
-  .footstamp a:hover { color: #ffffff; }
-
-  .footer-meta {
-    flex: none;
-    font-size: 12px;
-    font-weight: 400;
-    letter-spacing: 0.35em;
-    text-transform: uppercase;
-    color: #c0c0c0;
-  }
-
-  @media (max-width: 700px) {
-    :root {
-      --headline-size: clamp(38px, 11vw, 52px);
-      --page-gutter: 20px;
-      --panel: rgba(8, 8, 8, 0.64);
-    }
-
-    .background-media {
-      background-image: url('/assets/ferra-bg-mobile-v1.webp');
-    }
-
-    .background-scrim {
-      background:
-        linear-gradient(180deg, rgba(0, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.06) 28%, rgba(0, 0, 0, 0.58) 100%);
-    }
-
-    header { padding-top: 24px; padding-bottom: 16px; }
-
-    main {
-      align-items: flex-end;
-      padding-top: 20px;
-      padding-bottom: 16px;
-    }
-
-    .container {
-      width: 100%;
-      padding: 24px 22px;
-      text-align: left;
-      -webkit-backdrop-filter: blur(18px) saturate(82%);
-      backdrop-filter: blur(18px) saturate(82%);
-    }
-
-    .eyebrow { margin-bottom: 18px; }
-    h1.headline { margin-bottom: 18px; }
-    .lede { margin-bottom: 24px; }
-    .divider { margin-bottom: 24px; }
-    .form-row { flex-direction: column; }
-    .form-row button { padding: 15px 20px; border-top: 1px solid var(--line); }
-    .turnstile-wrap { justify-content: center; }
-
-    footer {
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      padding-top: 16px;
-      padding-bottom: 22px;
-      text-align: center;
-    }
-
-    .footstamps { justify-content: center; gap: 12px; }
-    .footer-meta { font-size: 12px; }
-  }
-
-  @media (max-width: 380px), (max-height: 720px) and (max-width: 700px) {
-    .container { padding: 20px; }
-    .eyebrow { margin-bottom: 14px; }
-    .lede { margin-bottom: 18px; }
-    .divider { display: none; }
-    .form-label { margin-bottom: 10px; }
-    .turnstile-wrap { margin-top: 14px; }
-    .form-msg { margin-top: 14px; }
-  }
-
-  @page { size: landscape; margin: 0; }
-
-  @media print {
-    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .background-video { display: none; }
-    .background-media, .background-scrim { position: absolute; }
-    .page { min-height: 100vh; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      scroll-behavior: auto !important;
-      transition-duration: 0.01ms !important;
-    }
-    .background-video { display: none; }
+  @media(prefers-reduced-motion:reduce) {
+    * { animation:none!important; transition:none!important } .background-video { display:none }
   }
 </style>
 </head>
@@ -362,47 +125,22 @@
   <div class="background-scrim" aria-hidden="true"></div>
 
   <div class="page">
-    <header>
-      <a href="/" class="wordmark" aria-label="FERRA home">FERRA</a>
-    </header>
-
-    <main>
-      <div class="container">
-        <div class="eyebrow">Coming Soon</div>
-        <h1 class="headline">Something is being forged.</h1>
-        <p class="lede">A new collection is on the way. Leave your email and we will let you know the moment it is ready.</p>
-
-        <div class="divider"></div>
-
-        <div class="form-block">
-          <label class="form-label" for="email">Be the first to know</label>
-          <form id="sub-form" novalidate>
-            <div class="honeypot" aria-hidden="true">
-              <label>Leave blank<input type="text" name="company" tabindex="-1" autocomplete="off"></label>
-            </div>
-            <div class="form-row">
-              <input id="email" name="email" type="email" required placeholder="your@email.com" autocomplete="email">
-              <button type="submit" id="sub-btn">Notify Me</button>
-            </div>
-            <div class="turnstile-wrap">
-              <div class="cf-turnstile" data-sitekey="0x4AAAAAADg7QL-qwrJ1qOi2" data-theme="dark" data-size="flexible"></div>
-            </div>
-            <div id="form-msg" class="form-msg" role="status" aria-live="polite"></div>
-          </form>
+    <h1><a href="/">FERRA</a></h1>
+    <main aria-label="Drop waitlist">
+      <div id="thread" role="log" aria-label="Conversation with Ferra" tabindex="0"></div>
+      <form id="sub-form" novalidate>
+        <input class="honeypot" name="company" tabindex="-1" aria-hidden="true" autocomplete="off">
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAADg7QL-qwrJ1qOi2" data-theme="dark"
+          data-size="flexible" data-appearance="interaction-only"></div>
+        <div class="row">
+          <input id="email" type="text" inputmode="email" enterkeyhint="send" autocomplete="email"
+            autocapitalize="off" maxlength="254" aria-label="Email or message" aria-describedby="note" placeholder="Your email or a message">
+          <button type="submit" aria-label="Send"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3l21 9-21 9 2-8 12-1-12-1z"/></svg></button>
         </div>
-      </div>
+        <p id="note">Send your email to join the drop list. Unsubscribe anytime.</p>
+      </form>
     </main>
-
-    <footer>
-      <div class="footstamps">
-        <span class="footstamp">Est. 2026</span>
-        <span class="footstamp"><a href="/">ferra.es</a></span>
-        <span class="footstamp"><a href="/privacy">Privacy</a></span>
-        <span class="footstamp"><a href="/terms">Terms</a></span>
-        <span class="footstamp"><a href="mailto:admin@ferra.es">Contact</a></span>
-      </div>
-      <div class="footer-meta">Await the unveiling</div>
-    </footer>
+    <footer><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:admin@ferra.es">Contact</a></footer>
   </div>
 
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
@@ -455,64 +193,104 @@
       });
       playBackground();
 
-      const form = document.getElementById('sub-form');
-      const btn = document.getElementById('sub-btn');
-      const msg = document.getElementById('form-msg');
-      const emailInput = document.getElementById('email');
+      if (reducedMotion.matches) bgVideo.pause();
+      const thread = document.querySelector('#thread');
+      const form = document.querySelector('form');
+      const input = document.querySelector('#email');
+      const button = form.querySelector('button');
+      let joined = false;
+      let sequence = 0;
 
-      function setMsg(text, kind) {
-        msg.textContent = text;
-        msg.className = 'form-msg ' + (kind || '');
+      function bubble(text, mine = false) {
+        const node = document.createElement('div');
+        node.className = mine ? 'bubble mine' : 'bubble';
+        node.textContent = text;
+        const stamp = document.createElement('time');
+        stamp.textContent = new Date().toTimeString().slice(0,5);
+        node.append(stamp);
+        thread.append(node);
+        thread.scrollTop = thread.scrollHeight;
+        return node;
       }
 
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        if (btn.disabled) return;
-
-        const hp = form.querySelector('input[name="company"]');
-        if (hp && hp.value) { setMsg('Submission rejected.', 'err'); return; }
-
-        const email = (emailInput.value || '').trim();
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          setMsg('Enter a valid email.', 'err');
-          return;
+      async function say(lines) {
+        const id = ++sequence;
+        for (const line of lines) {
+          if (!reducedMotion.matches) {
+            const dots = document.createElement('div');
+            dots.className = 'bubble typing';
+            dots.setAttribute('aria-label','Ferra is typing');
+            dots.innerHTML = '<i></i><i></i><i></i>';
+            thread.append(dots);
+            thread.scrollTop = thread.scrollHeight;
+            await new Promise(done => setTimeout(done, 390 + line.length * 13));
+            dots.remove();
+          }
+          if (id !== sequence) return;
+          bubble(line);
         }
+      }
 
-        const tsInput = form.querySelector('[name="cf-turnstile-response"]');
-        const token = tsInput ? tsInput.value : '';
-        if (!token) { setMsg('Complete the captcha.', 'err'); return; }
+      say(['Hey, it’s Ferra.', 'We’re putting the finishing touches on our next drop.',
+        'Want a heads-up when it goes live?', 'Send your email here and we’ll let you know.']);
 
-        btn.disabled = true;
-        const originalLabel = btn.textContent;
-        btn.textContent = 'Sending\u2026';
-        setMsg('', '');
+      function answer(text) {
+        if (/price|cost|how much/i.test(text)) return 'We haven’t shared prices yet.';
+        if (/when|date|time|cuándo/i.test(text)) return joined
+          ? 'The date is still under wraps. You’re on the list for the launch email.'
+          : 'No date to share yet. Send your email here for a heads-up.';
+        if (/size|fit|talla|stock|piece|collection/i.test(text)) return 'We’re keeping the pieces under wraps for now. 🤫';
+        if (/contact|human|help|support/i.test(text)) return 'You can reach the team at admin@ferra.es.';
+        if (/bot|agent|real person/i.test(text)) return 'I’m Ferra’s automated drop assistant.';
+        if (/thank|gracias/i.test(text)) return 'Anytime 🤍';
+        return joined ? 'That’s all I can share for now. See you at the drop 🤍'
+          : 'Ask me about the drop or send your email to join the list.';
+      }
 
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const text = input.value.trim();
+        if (!text || button.disabled || form.elements.company.value) return;
+        ++sequence;
+        thread.querySelector('.typing')?.remove();
+        bubble(text, true);
+        input.value = '';
+        if (!text.includes('@') && !/^[^ ]+\.[a-z]{2,}$/i.test(text)) {
+          return say([answer(text)]);
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) {
+          return say(['That email looks incomplete. Could you check it?']);
+        }
+        if (joined) return say(['You’re already on the list. I haven’t added another address.']);
+        const token = form.elements['cf-turnstile-response']?.value;
+        if (!token) {
+          input.value = text;
+          return say(['Verification isn’t ready. Give it a moment and tap send again.']);
+        }
+        button.disabled = true;
+        input.readOnly = true;
         try {
-          const res = await fetch('/api/subscribe', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ email, turnstileToken: token }),
+          const response = await fetch('/api/subscribe', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({ email:text, turnstileToken:token }),
+            signal:AbortSignal.timeout(15000)
           });
-          const data = await res.json().catch(() => ({}));
-
-          if (res.ok && data.ok) {
-            form.innerHTML = '<div class="form-msg ok">You are on the list.</div>';
-            return;
-          }
-          if (data.error === 'duplicate') {
-            setMsg('Already on the list.', 'ok');
-          } else if (data.error === 'turnstile') {
-            setMsg('Captcha failed. Retry.', 'err');
-          } else if (data.error === 'invalid_email') {
-            setMsg('Invalid email.', 'err');
-          } else {
-            setMsg('Something went wrong.', 'err');
-          }
-        } catch (err) {
-          setMsg('Network error.', 'err');
+          const data = await response.json();
+          if (!response.ok || !data.ok) throw new Error(data.error);
+          const duplicate = data.error === 'duplicate';
+          joined = true;
+          input.placeholder = 'Message';
+          input.inputMode = 'text';
+          input.autocomplete = 'off';
+          document.querySelector('#note').textContent = 'Automated replies · Your messages stay on this page';
+          say([duplicate ? 'You’re already on the list 🤍' : 'You’re on the list 🤍', 'Watch your inbox when the collection drops.']);
+        } catch (error) {
+          input.value = text;
+          window.turnstile?.reset();
+          say([error.message === 'turnstile' ? 'Verification failed. Please try again.' : 'I couldn’t confirm your signup. Please try again.']);
         } finally {
-          btn.disabled = false;
-          btn.textContent = originalLabel;
+          input.readOnly = false;
+          button.disabled = false;
         }
       });
     })();
