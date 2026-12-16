@@ -126,7 +126,8 @@
   .row:has(#email:focus-visible) { outline:2px solid var(--fg); outline-offset:3px }
   footer, #note, noscript { text-align:center; font-size:13px; text-shadow:0 1px 5px var(--shadow) }
   #note { margin:14px auto 2px; text-wrap:balance }
-  footer { display:flex; gap:24px; color:var(--hint) }
+  #verification { width:min(100%,320px); margin:auto; line-height:0 }
+  footer { justify-content:center; display:flex; gap:24px; color:var(--hint) }
   footer a { min-height:44px; min-width:44px; display:grid; place-items:center }
   footer a:hover { text-decoration:underline }
   .honeypot { position:absolute; left:-9999px }
@@ -175,19 +176,27 @@
       <div id="thread" role="log" aria-label="Conversation with Ferra" tabindex="0"></div>
       <form id="sub-form" novalidate>
         <input class="honeypot" name="company" tabindex="-1" aria-hidden="true" autocomplete="off">
-        <div class="cf-turnstile" data-sitekey="0x4AAAAAADg7QL-qwrJ1qOi2" data-theme="dark"
-          data-size="flexible" data-appearance="interaction-only"></div>
         <div class="row">
           <input id="email" type="text" inputmode="email" enterkeyhint="send" autocomplete="email"
             autocapitalize="off" maxlength="1000" aria-label="Email or message" aria-describedby="note" placeholder="Your email or a message">
           <button type="submit" aria-label="Send"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3l21 9-21 9 2-8 12-1-12-1z"/></svg></button>
         </div>
         <p id="note">Send your email to join the drop list. Unsubscribe anytime.</p>
+        <footer><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:admin@ferra.es">Contact</a></footer>
+        <div id="verification">
+        <div class="cf-turnstile" data-sitekey="0x4AAAAAADg7QL-qwrJ1qOi2" data-theme="dark"
+          data-callback="ferraVerified" data-expired-callback="ferraRetry"
+          data-before-interactive-callback="ferraRetry" data-timeout-callback="ferraRetry" data-size="flexible" data-appearance="interaction-only"></div>
+        </div>
       </form>
     </main>
-    <footer><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:admin@ferra.es">Contact</a></footer>
   </div>
 
+  <script>
+    const verification = document.getElementById('verification');
+    window.ferraVerified = () => { verification.hidden = true; };
+    window.ferraRetry = () => { verification.hidden = false; };
+  </script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <script>
     (function () {
@@ -371,6 +380,7 @@
           await say([duplicate ? 'you’re already on the list 🤍' : 'you’re in. see you at the drop 🤍']);
         } catch (error) {
           input.value = text;
+          window.ferraRetry?.();
           window.turnstile?.reset();
           say([error.message === 'turnstile' ? 'Verification failed. Please try again.' : 'I couldn’t confirm your signup. Please try again.']);
         } finally {
