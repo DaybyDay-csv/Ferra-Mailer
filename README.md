@@ -7,13 +7,16 @@ A static Cloudflare Pages project serving a "coming soon" page with an email-sub
 ## Structure
 
 ```
-index.html                  # Landing page with subscription form
+index.html                  # Landing page with subscription form + attribution beacon
 assets/                     # Responsive looping background videos + posters
 privacy.html                # Privacy policy (EN + ES, side-by-side)
 terms.html                  # Terms of service (EN + ES, side-by-side)
-functions/api/subscribe.js  # Pages Function: validates Turnstile, writes to KV
+functions/api/subscribe.js  # Pages Function: Turnstile, KV legacy + D1 with UTM attribution
+functions/api/t.js          # Pages Function: anonymous first-party pageviews → D1
+functions/api/admin/export.js # Pages Function: aggregated visits + subscribers (x-admin-key)
+functions/go/[code].js      # Pages Function: tracked short links (/go/ig, /go/tt, /go/yt, /go/nl)
 _headers                    # Static security headers for all pages
-wrangler.jsonc              # Cloudflare Pages config (KV binding)
+wrangler.jsonc              # Cloudflare Pages config (KV + D1 bindings)
 ```
 
 ## Environment
@@ -21,10 +24,23 @@ wrangler.jsonc              # Cloudflare Pages config (KV binding)
 Set the following as a Cloudflare Pages secret (not in this repo):
 
 - `TURNSTILE_SECRET` — Cloudflare Turnstile secret key (server-side)
+- `EXPORT_KEY` — shared secret for `GET /api/admin/export` (header `x-admin-key`); ferra-portal keeps a copy in `~/stacks/ferra-portal/secrets/web-export-key`
 
 The Turnstile **site key** is hardcoded in `index.html` — site keys are public by design and safe to expose.
 
-The KV namespace `SUBSCRIBERS` is bound via `wrangler.jsonc`. To swap it for a different namespace, update the `id` field.
+The KV namespace `SUBSCRIBERS` and the D1 database `ANALYTICS` (`ferra-analytics`) are bound via `wrangler.jsonc`. To swap either, update its `id`/`database_id` there.
+
+## Tracking & attribution (26-dic-2026)
+
+- **Pageviews**: `index.html` reads `utm_source/medium/campaign/content` (first and last touch in `localStorage`, no cookies) and posts an anonymous beacon to `/api/t`. D1 table `pageviews` stores `ts, dia (Europe/Madrid), path, utm_*, referrer_host, country, device, session_id`; bots are skipped and no IP is stored.
+- **Subscribers**: `/api/subscribe` keeps writing KV (`sub:<email>`) and also upserts D1 `subscribers` with first/last touch attribution, referrer host, landing path, country and consent version. Duplicates refresh last touch only.
+- **Tracked links**: `/go/ig`, `/go/tt`, `/go/yt`, `/go/nl` redirect to `https://ferra.es/` with `utm_source`/`utm_medium`/`utm_campaign`; `/go/yt?c=<variant_key>` adds `utm_content` (the portal appends it to every YouTube Short description).
+- **Portal sync**: `ferra-portal` (VM worker, every 10 min) pulls `GET /api/admin/export`, stores daily aggregates in SQLite and pushes new subscribers to Listmonk (`FERRA — Drop list`) through its API.
+
+## Data
+
+- KV `SUBSCRIBERS`: legacy `sub:<email>` records + `meta:count` counter.
+- D1 `ferra-analytics`: `pageviews` and `subscribers` (source of truth for attribution).
 
 ## Local development
 
