@@ -457,7 +457,7 @@
         try {
           const response = await fetch('/api/subscribe', {
             method:'POST', headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({ email, turnstileToken:token }),
+            body:JSON.stringify({ email, turnstileToken:token, attribution:window.ferraAttribution?.() || null }),
             signal:AbortSignal.timeout(15000)
           });
           const data = await response.json();
@@ -491,6 +491,91 @@
           button.disabled = false;
         }
       });
+    })();
+  </script>
+  <script>
+    /* First-party attribution + pageview beacon (26-dic-2026).
+       Stores UTM first/last touch in localStorage (no cookies, no personal data)
+       and posts anonymous pageviews to /api/t (Cloudflare D1). */
+    (function () {
+      var KEY = 'ferra_attr_v1';
+      var SID_KEY = 'ferra_sid';
+      function read(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
+      function write(key, value) { try { window.localStorage.setItem(key, value); } catch (e) {} }
+      function param(name) {
+        try {
+          var value = new URLSearchParams(window.location.search).get(name);
+          return value ? value.trim().slice(0, 80) : null;
+        } catch (e) { return null; }
+      }
+      function sessionId() {
+        var existing = read(SID_KEY);
+        if (existing) return existing;
+        var fresh = (window.crypto && window.crypto.randomUUID)
+          ? window.crypto.randomUUID()
+          : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        write(SID_KEY, fresh);
+        return fresh;
+      }
+      var utm = {
+        source: param('utm_source'),
+        medium: param('utm_medium'),
+        campaign: param('utm_campaign'),
+        content: param('utm_content'),
+      };
+      var hasUtm = !!(utm.source || utm.medium || utm.campaign || utm.content);
+      var stored = null;
+      try { stored = JSON.parse(read(KEY) || 'null'); } catch (e) { stored = null; }
+      if (!stored || typeof stored !== 'object') stored = {};
+      var referrerHost = null;
+      try {
+        if (document.referrer) {
+          var host = new URL(document.referrer).hostname.replace(/^www\./, '');
+          if (host && host !== 'ferra.es') referrerHost = host.slice(0, 120);
+        }
+      } catch (e) {}
+      if (hasUtm) {
+        if (!stored.first) stored.first = utm;
+        stored.last = utm;
+      }
+      if (!stored.referrer_host && referrerHost) stored.referrer_host = referrerHost;
+      if (!stored.landing_path) stored.landing_path = (window.location.pathname || '/').slice(0, 120);
+      write(KEY, JSON.stringify(stored));
+
+      var first = stored.first || {};
+      var last = stored.last || utm;
+      window.ferraAttribution = function () {
+        return {
+          first_source: first.source || null,
+          first_medium: first.medium || null,
+          first_campaign: first.campaign || null,
+          first_content: first.content || null,
+          last_source: last.source || null,
+          last_medium: last.medium || null,
+          last_campaign: last.campaign || null,
+          last_content: last.content || null,
+          referrer_host: stored.referrer_host || null,
+          landing_path: stored.landing_path || null,
+        };
+      };
+
+      try {
+        var payload = JSON.stringify({
+          path: window.location.pathname || '/',
+          utm_source: last.source || null,
+          utm_medium: last.medium || null,
+          utm_campaign: last.campaign || null,
+          utm_content: last.content || null,
+          referrer_host: referrerHost,
+          session_id: sessionId(),
+          device: window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'mobile' : 'desktop',
+        });
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon('/api/t', new Blob([payload], { type: 'application/json' }));
+        } else {
+          fetch('/api/t', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
+        }
+      } catch (e) {}
     })();
   </script>
 </body>

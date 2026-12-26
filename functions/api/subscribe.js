@@ -1,7 +1,10 @@
 // Cloudflare Pages Function — POST /api/subscribe
-// Validates Turnstile token, stores email in KV, returns JSON.
+// Validates Turnstile, stores the email in KV (legacy compatibility) and in
+// D1 with its first/last touch attribution (UTM + referrer). ferra-portal
+// syncs new D1 subscribers into Listmonk automatically.
 
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+const CONSENT_VERSION = "2026-12-26-v1";
 
 function jsonResponse(data, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -19,6 +22,12 @@ function isValidEmail(email) {
     && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
+function clean(value, maxLength) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim().slice(0, maxLength);
+  return text === "" ? null : text;
+}
+
 async function verifyTurnstile(token, ip, secret) {
   const form = new FormData();
   form.append("secret", secret);
@@ -30,8 +39,65 @@ async function verifyTurnstile(token, ip, secret) {
   return data.success === true;
 }
 
+function normalizeAttribution(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  return {
+    first_source: clean(source.first_source, 80),
+    first_medium: clean(source.first_medium, 80),
+    first_campaign: clean(source.first_campaign, 80),
+    first_content: clean(source.first_content, 80),
+    last_source: clean(source.last_source, 80),
+    last_medium: clean(source.last_medium, 80),
+    last_campaign: clean(source.last_campaign, 80),
+    last_content: clean(source.last_content, 80),
+    referrer_host: clean(source.referrer_host, 120),
+    landing_path: clean(source.landing_path, 120),
+  };
+}
+
+async function saveSubscriber(env, email, attribution, country, nowIso) {
+  if (!env.ANALYTICS) return true;
+  try {
+    await env.ANALYTICS.prepare(
+      "INSERT INTO subscribers (email, created_at, first_source, first_medium, " +
+        "first_campaign, first_content, last_source, last_medium, last_campaign, " +
+        "last_content, referrer_host, landing_path, country, origin, consent_at, consent_version) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'web', ?, ?) " +
+        "ON CONFLICT(email) DO UPDATE SET " +
+        "last_source = COALESCE(excluded.last_source, subscribers.last_source), " +
+        "last_medium = COALESCE(excluded.last_medium, subscribers.last_medium), " +
+        "last_campaign = COALESCE(excluded.last_campaign, subscribers.last_campaign), " +
+        "last_content = COALESCE(excluded.last_content, subscribers.last_content), " +
+        "referrer_host = COALESCE(subscribers.referrer_host, excluded.referrer_host), " +
+        "landing_path = COALESCE(subscribers.landing_path, excluded.landing_path), " +
+        "country = COALESCE(subscribers.country, excluded.country)"
+    )
+      .bind(
+        email,
+        nowIso,
+        attribution.first_source,
+        attribution.first_medium,
+        attribution.first_campaign,
+        attribution.first_content,
+        attribution.last_source,
+        attribution.last_medium,
+        attribution.last_campaign,
+        attribution.last_content,
+        attribution.referrer_host,
+        attribution.landing_path,
+        clean(country, 4) || null,
+        nowIso,
+        CONSENT_VERSION
+      )
+      .run();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function onRequestPost({ request, env }) {
-  if (!env.SUBSCRIBERS) {
+  if (!env.SUBSCRIBERS && !env.ANALYTICS) {
     return jsonResponse({ ok: false, error: "storage_unconfigured" }, 500);
   }
   if (!env.TURNSTILE_SECRET) {
@@ -57,23 +123,46 @@ export async function onRequestPost({ request, env }) {
   const ok = await verifyTurnstile(token, ip, env.TURNSTILE_SECRET);
   if (!ok) return jsonResponse({ ok: false, error: "turnstile" }, 400);
 
-  const key = `sub:${email}`;
-  const existing = await env.SUBSCRIBERS.get(key);
-  if (existing) return jsonResponse({ ok: true, error: "duplicate" });
+  const attribution = normalizeAttribution(body?.attribution);
+  const country = request.cf?.country || null;
+  const nowIso = new Date().toISOString();
 
-  const record = {
-    email,
-    createdAt: new Date().toISOString(),
-    ip: ip || null,
-    ua: request.headers.get("user-agent") || null,
-    country: request.cf?.country || null,
-  };
-  await env.SUBSCRIBERS.put(key, JSON.stringify(record));
-  await env.SUBSCRIBERS.put(
-    "meta:count",
-    String(Number(await env.SUBSCRIBERS.get("meta:count") || 0) + 1)
-  );
+  let duplicate = false;
+  let kvStored = false;
+  if (env.SUBSCRIBERS) {
+    try {
+      const key = `sub:${email}`;
+      const existing = await env.SUBSCRIBERS.get(key);
+      if (existing) {
+        duplicate = true;
+        kvStored = true;
+      } else {
+        const record = {
+          email,
+          createdAt: nowIso,
+          ip: ip || null,
+          ua: request.headers.get("user-agent") || null,
+          country,
+          attribution,
+        };
+        await env.SUBSCRIBERS.put(key, JSON.stringify(record));
+        await env.SUBSCRIBERS.put(
+          "meta:count",
+          String(Number(await env.SUBSCRIBERS.get("meta:count") || 0) + 1)
+        );
+        kvStored = true;
+      }
+    } catch {
+      kvStored = false;
+    }
+  }
 
+  // D1 is the attribution source of truth; a duplicate only refreshes last touch.
+  const d1Stored = await saveSubscriber(env, email, attribution, country, nowIso);
+  if (!kvStored && !d1Stored) {
+    return jsonResponse({ ok: false, error: "storage_failed" }, 500);
+  }
+  if (duplicate) return jsonResponse({ ok: true, error: "duplicate" });
   return jsonResponse({ ok: true });
 }
 

@@ -10,5 +10,12 @@
       "binding": "SUBSCRIBERS",
       "id": "d5fbb452fe7744a5a1f74afcc1d0210d"
     }
+  ],
+  "d1_databases": [
+    {
+      "binding": "ANALYTICS",
+      "database_name": "ferra-analytics",
+      "database_id": "98698578-e35c-49ce-8f05-706a9002833e"
+    }
   ]
 }
