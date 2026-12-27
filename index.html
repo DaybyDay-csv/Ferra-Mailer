@@ -500,6 +500,7 @@
     (function () {
       var KEY = 'ferra_attr_v1';
       var SID_KEY = 'ferra_sid';
+      var PV_KEY = 'ferra_pv_last';
       function read(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } }
       function write(key, value) { try { window.localStorage.setItem(key, value); } catch (e) {} }
       function param(name) {
@@ -509,13 +510,17 @@
         } catch (e) { return null; }
       }
       function sessionId() {
-        var existing = read(SID_KEY);
-        if (existing) return existing;
-        var fresh = (window.crypto && window.crypto.randomUUID)
-          ? window.crypto.randomUUID()
-          : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-        write(SID_KEY, fresh);
-        return fresh;
+        try {
+          var existing = window.sessionStorage.getItem(SID_KEY);
+          if (existing) return existing;
+          var fresh = (window.crypto && window.crypto.randomUUID)
+            ? window.crypto.randomUUID()
+            : 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+          window.sessionStorage.setItem(SID_KEY, fresh);
+          return fresh;
+        } catch (e) {
+          return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+        }
       }
       var utm = {
         source: param('utm_source'),
@@ -559,22 +564,41 @@
         };
       };
 
+      /* Anti-bot (27-dic-2026): ni navegadores automatizados (webdriver) ni
+         pestañas ocultas cuentan; espera 2 s visible y deduplica la misma
+         página dentro de la misma pestaña en 4 s. */
       try {
-        var payload = JSON.stringify({
-          path: window.location.pathname || '/',
-          utm_source: last.source || null,
-          utm_medium: last.medium || null,
-          utm_campaign: last.campaign || null,
-          utm_content: last.content || null,
-          referrer_host: referrerHost,
-          session_id: sessionId(),
-          device: window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'mobile' : 'desktop',
-        });
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon('/api/t', new Blob([payload], { type: 'application/json' }));
-        } else {
-          fetch('/api/t', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
-        }
+        var automated = !!(navigator.webdriver || /HeadlessChrome|PhantomJS/i.test(navigator.userAgent || ''));
+        if (automated) return;
+        var path = (window.location.pathname || '/').slice(0, 120);
+        var previous = null;
+        try { previous = JSON.parse(window.sessionStorage.getItem(PV_KEY) || 'null'); } catch (e) { previous = null; }
+        var nowMs = Date.now();
+        if (previous && previous.path === path && nowMs - previous.ts < 4000) return;
+        try { window.sessionStorage.setItem(PV_KEY, JSON.stringify({ path: path, ts: nowMs })); } catch (e) {}
+        window.setTimeout(function () {
+          try {
+            if (document.visibilityState !== 'visible' || document.hidden) return;
+            var payload = JSON.stringify({
+              path: path,
+              utm_source: last.source || null,
+              utm_medium: last.medium || null,
+              utm_campaign: last.campaign || null,
+              utm_content: last.content || null,
+              referrer_host: referrerHost,
+              session_id: sessionId(),
+              device: window.matchMedia && window.matchMedia('(max-width: 720px)').matches ? 'mobile' : 'desktop',
+              automated: false,
+              visible: true,
+              dwell_ms: Math.round(window.performance ? window.performance.now() : 0),
+            });
+            if (navigator.sendBeacon) {
+              navigator.sendBeacon('/api/t', new Blob([payload], { type: 'application/json' }));
+            } else {
+              fetch('/api/t', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function () {});
+            }
+          } catch (e) {}
+        }, 2000);
       } catch (e) {}
     })();
   </script>
