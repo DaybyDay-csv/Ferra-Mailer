@@ -32,7 +32,7 @@ The KV namespace `SUBSCRIBERS` and the D1 database `ANALYTICS` (`ferra-analytics
 
 ## Tracking & attribution (26-dic-2026)
 
-- **Pageviews**: `index.html` reads `utm_source/medium/campaign/content` (first and last touch in `localStorage`, no cookies) and posts an anonymous beacon to `/api/t`. D1 table `pageviews` stores `ts, dia (Europe/Madrid), path, utm_*, referrer_host, country, device, session_id`; bots are skipped and no IP is stored.
+- **Pageviews**: `index.html` reads `utm_source/medium/campaign/content` (first and last touch in `localStorage`, no cookies) and posts an anonymous beacon to `/api/t` after 2 s with the tab visible. D1 table `pageviews` stores `ts, dia (Europe/Madrid), path, utm_*, referrer_host, country, device, session_id, ua`; no IP is stored. Anti-bot: the script skips `navigator.webdriver`/`HeadlessChrome` and dedupes the same path in the same tab for 4 s; `/api/t` drops bot UAs, requests without `Accept-Language`/`Sec-Fetch-Site`, `automated:true`/`visible:false` payloads and bursts (same path+UTM+country+device+UA within 6 s).
 - **Subscribers**: `/api/subscribe` keeps writing KV (`sub:<email>`) and also upserts D1 `subscribers` with first/last touch attribution, referrer host, landing path, country and consent version. Duplicates refresh last touch only.
 - **Tracked links**: `/go/ig`, `/go/tt`, `/go/yt`, `/go/nl` redirect to `https://ferra.es/` with `utm_source`/`utm_medium`/`utm_campaign`; `/go/yt?c=<variant_key>` adds `utm_content` (the portal appends it to every YouTube Short description).
 - **Portal sync**: `ferra-portal` (VM worker, every 10 min) pulls `GET /api/admin/export`, stores daily aggregates in SQLite and pushes new subscribers to Listmonk (`FERRA — Drop list`) through its API.
