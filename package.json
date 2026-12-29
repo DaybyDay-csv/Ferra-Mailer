@@ -1,0 +1,11 @@
+{
+  "name": "ferra-mailer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "stripe": "23.4.0"
+  }
+}

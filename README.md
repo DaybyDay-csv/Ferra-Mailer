@@ -56,3 +56,13 @@ Push to `main`. Cloudflare Pages builds and deploys automatically.
 ## Data
 
 Subscribers are stored at key `sub:<email>` in the `SUBSCRIBERS` KV namespace. A running counter is at `meta:count`.
+
+## Stripe Checkout e inventario
+
+`/checkout/` consulta el inventario del portal. Cloudflare Pages fija el precio y el importe de envío en el servidor. El portal reserva el SKU antes de crear Stripe Checkout. Tras recibir el webhook firmado, vuelve a consultar a Stripe, coteja las líneas y registra el pedido pagado. En el portal se asigna la etiqueta física al registrar el envío.
+
+La producción permanece cerrada hasta configurar `FERRA_CHECKOUT_MODE=live`, origen `https://ferra.es`, cuenta y clave restringida de Stripe, firma de webhook, acceso de servicio de Cloudflare para `/api/inventario/tienda/*`, token de inventario, tarifa de transporte y fiscalidad verificada. La configuración actual de la API admite una tarifa fija explícita mediante `FERRA_CHECKOUT_SHIPPING_CENTS`. La cotización dinámica de Packlink al comprador se activa como parte de su conexión comercial. Por defecto, el PVP previsto es de 4.500 céntimos. La apertura privada usa `FERRA_CHECKOUT_ACCESS_CODE`. Usa los secretos de Pages para credenciales y `FERRA_CHECKOUT_OPEN=public` únicamente al abrir la venta pública.
+
+Suscribe el webhook de Stripe a `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.updated` y `charge.refunded`. El portal importa reembolsos totales confirmados. Los parciales requieren conciliación operativa.
+
+Usa `FERRA_CHECKOUT_MODE=test` con la clave de pruebas, un código de acceso, `stripe listen` y una base de inventario aislada en `FERRA_INVENTARIO_STRIPE_MODO=pruebas`. Las comisiones se toman de la transacción de saldo de Stripe. El coste de Packlink se incorpora en el portal al consultar la referencia real del envío contratado. El porte de pruebas de cero euros representa únicamente el escenario simulado.

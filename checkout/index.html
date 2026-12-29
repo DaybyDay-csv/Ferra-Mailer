@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Checkout · FERRA</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/checkout/checkout.css">
+  <script type="module" src="/checkout/checkout.js"></script>
+</head>
+<body>
+  <header><a href="/" aria-label="FERRA, inicio">FERRA</a></header>
+  <main>
+    <h1>Selecciona tu anillo</h1>
+    <p id="estado" role="status">Consultando disponibilidad…</p>
+    <form hidden>
+      <label>Modelo, acabado y talla<select name="sku" required></select></label>
+      <label>Unidades<input name="cantidad" type="number" min="1" max="5" value="1" required></label>
+      <label id="campo-acceso" hidden>Código de acceso<input name="acceso" type="password" maxlength="120" autocomplete="off"></label>
+      <dl><div><dt>Anillos</dt><dd id="subtotal"></dd></div><div><dt>Envío</dt><dd id="envio"></dd></div><div><dt>Total</dt><dd id="total"></dd></div></dl>
+      <button type="submit">Continuar a Stripe</button>
+    </form>
+    <noscript>Activa JavaScript para consultar las variantes disponibles.</noscript>
+  </main>
+  <footer><a href="/privacy">Privacidad</a><a href="/terms">Términos</a><a href="mailto:admin@ferra.es">Contacto</a></footer>
+</body>
+</html>
