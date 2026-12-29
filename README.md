@@ -66,3 +66,5 @@ La producción permanece cerrada hasta configurar `FERRA_CHECKOUT_MODE=live`, or
 Suscribe el webhook de Stripe a `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.updated` y `charge.refunded`. El portal importa reembolsos totales confirmados. Los parciales requieren conciliación operativa.
 
 Usa `FERRA_CHECKOUT_MODE=test` con la clave de pruebas, un código de acceso, `stripe listen` y una base de inventario aislada en `FERRA_INVENTARIO_STRIPE_MODO=pruebas`. Las comisiones se toman de la transacción de saldo de Stripe. El coste de Packlink se incorpora en el portal al consultar la referencia real del envío contratado. El porte de pruebas de cero euros representa únicamente el escenario simulado.
+
+El proyecto Git de Cloudflare Pages ejecuta `npm ci --omit=dev` para instalar el SDK de Stripe antes de empaquetar las funciones.
